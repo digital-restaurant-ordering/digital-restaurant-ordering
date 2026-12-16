@@ -1,806 +1,1424 @@
-# 🍽️ Digital Restaurant Ordering System
+# Digital Restaurant Ordering System
+## Backend Documentation
 
-**A Web-Based Restaurant Ordering and Management Platform**
-
-![Project Status](https://img.shields.io/badge/Status-In%20Development-orange)
-![Frontend](https://img.shields.io/badge/Frontend-HTML%2FCSS%2FJavaScript-blue)
-![Backend](https://img.shields.io/badge/Backend-Node.js-green)
-![Database](https://img.shields.io/badge/Database-Neon%20PostgreSQL-purple)
-![Authentication](https://img.shields.io/badge/Auth-Firebase-yellow)
-
----
-
-## 1. Project Overview
-
-The **Digital Restaurant Ordering System** is a web-based platform designed to digitalize restaurant ordering and management operations.
-
-The system allows customers to browse restaurant menus, select food, place orders, and track their order status. Restaurant staff can manage orders, menus, tables, payments, and kitchen operations through dedicated management interfaces.
-
-The platform aims to improve restaurant operational efficiency, reduce manual ordering errors, and provide a convenient digital ordering experience.
-
-### Main Objectives
-
-- Digitalize restaurant ordering processes.
-- Provide customers with an easy-to-use online ordering experience.
-- Centralize restaurant order and menu management.
-- Improve communication between cashiers and kitchen staff.
-- Manage payments and order transactions.
-- Provide restaurant administrators with operational information and sales reports.
-- Build a scalable architecture that can support future restaurant operations.
+**Project:** Digital Restaurant Ordering System  
+**Backend Architecture:** Modular Monolith  
+**Backend Runtime:** Node.js  
+**Framework:** Express.js 5  
+**Database:** PostgreSQL (Neon)  
+**Authentication:** Firebase Authentication + Firebase Admin SDK  
+**Real-time Communication:** Socket.IO  
+**API Style:** RESTful API  
+**Current API Version:** v1
 
 ---
 
-## 2. Project Scope
+# 1. Project Overview
 
-The system consists of three major interfaces.
+The Digital Restaurant Ordering System is a multi-restaurant platform designed to digitize restaurant operations, customer ordering, kitchen workflows, payment records, and inventory management.
 
-### 2.1 Customer Interface
+The backend provides centralized business logic and data management for three primary interfaces:
 
-Customers can:
+1. **Customer Interface** – Customers browse restaurants, explore menus, place orders, make payments, and track their orders.
+2. **Restaurant Management Dashboard** – Restaurant staff manage restaurants, branches, menus, orders, payments, tables, inventory, and reports according to their assigned permissions.
+3. **Kitchen Display System (KDS)** – Kitchen staff receive orders, manage food preparation, and update preparation statuses.
 
-- Browse food categories and menus.
-- View food descriptions, images, and prices.
-- Select food modifiers and additional ingredients.
-- Add and remove food from their shopping cart.
-- Choose an ordering method.
-- Place restaurant orders.
-- View order confirmations.
-- Track order progress.
-- View their order history.
+The backend is responsible for:
 
-### 2.2 Restaurant Management Dashboard
+- Authentication and authorization.
+- User profile synchronization.
+- Restaurant and branch management.
+- Menu and modifier management.
+- Order creation and processing.
+- Payment record management.
+- Kitchen order management.
+- Inventory management.
+- Business reporting.
+- Real-time order notifications.
 
-Restaurant administrators and staff can:
+## 1.1 Main Business Requirements
 
-- View restaurant dashboard information.
-- Manage food categories.
-- Create, update, and remove menu items.
-- Manage food availability.
-- Manage restaurant tables.
-- View and manage customer orders.
-- Record customer payments.
-- Monitor inventory.
-- View sales reports.
-- Manage staff accounts and permissions.
-
-### 2.3 Kitchen Display System (KDS)
-
-Kitchen staff can:
-
-- View incoming orders.
-- Accept new orders.
-- View food preparation details.
-- Update preparation status.
-- Mark orders as ready.
-- Monitor order preparation progress.
+- Support multiple restaurant companies.
+- Each restaurant can operate multiple branches.
+- Customers must register and authenticate before placing orders.
+- Support dine-in, pickup, and delivery.
+- Support cash and digital payment methods.
+- Support USD and KHR currencies.
+- Support restaurant-specific and branch-specific data.
+- Support different staff roles and permissions.
+- Calculate order totals on the backend.
+- Preserve historical product names and prices in order records.
+- Maintain order and payment histories.
+- Support kitchen order status updates.
+- Maintain ingredient and branch inventory records.
 
 ---
 
-## 3. Ordering Methods
+# 2. System Architecture
 
-The platform supports three main ordering methods.
+## 2.1 Modular Monolith Architecture
 
-| Ordering Method | Description |
-|---|---|
-| Dine-in | Customers order food for consumption inside the restaurant. |
-| Takeout / Pickup | Customers order online and collect their food at the restaurant. |
-| Delivery | Customers order food and receive it at their delivery address. |
+The backend follows a **Modular Monolith Architecture**.
 
-### General Ordering Workflow
+A Modular Monolith is a single deployable application organized into independent business modules.
 
-1. Customer browses the restaurant menu.
-2. Customer selects food and modifiers.
-3. Customer adds items to the cart.
-4. Customer selects an ordering method.
-5. Customer submits the order.
-6. Backend validates the order and calculates the total.
-7. Order information is stored in the database.
-8. Restaurant staff receive the order.
-9. Kitchen staff prepare the food.
-10. Kitchen updates the order status.
-11. Customer receives order updates.
-12. Order is completed and payment records are maintained.
+Instead of deploying restaurants, orders, payments, and inventory as separate microservices, all modules run inside one Node.js application.
 
----
+Each module has its own responsibility, routes, controllers, services, and database access logic.
 
-## 4. Technology Stack
-
-The project uses the following technologies.
-
-| Technology | Purpose |
-|---|---|
-| HTML5 | Website structure |
-| CSS3 | Website styling and responsive layouts |
-| JavaScript | Frontend functionality and interactions |
-| Node.js | Backend runtime |
-| Express.js | REST API framework |
-| Firebase Authentication | User authentication |
-| Firebase Admin SDK | Backend authentication verification |
-| Neon PostgreSQL | Relational database |
-| Git | Version control |
-| GitHub | Repository and team collaboration |
-
-### Technology Architecture
+### Architecture Diagram
 
 ```text
-                    CUSTOMERS / STAFF
-                           |
-                           v
-                HTML + CSS + JAVASCRIPT
-                     FRONTEND
-                           |
-                           |
-                    REST API / JSON
-                           |
-                           v
-                    NODE.JS + EXPRESS
-                       BACKEND
-                           |
-             +-------------+-------------+
-             |                           |
-             v                           v
-       FIREBASE AUTH                 NEON DB
-       Authentication              PostgreSQL
-             |                           |
-             +-------------+-------------+
-                           |
-                           v
-                  RESTAURANT OPERATIONS
-             Orders / Menu / Payments / Kitchen
+                    CLIENT APPLICATIONS
+                             |
+              +--------------+--------------+
+              |              |              |
+          Customer       Admin Dashboard   Kitchen
+          Interface                         Display
+              |              |              |
+              +--------------+--------------+
+                             |
+                         HTTP / HTTPS
+                             |
+                    NODE.JS BACKEND
+                             |
+                    EXPRESS.JS 5
+                             |
+                  API ROUTER (/api/v1)
+                             |
+              +--------------+--------------+
+              |              |              |
+          Middleware     Module Router    Socket.IO
+              |              |              |
+       +------+-----+--------+-------------------------+
+       |            |        |                         |
+   Authenticate  Authorize  Validation              Realtime
+       |            |        |                         |
+       +------------+--------+-------------------------+
+                             |
+                     BUSINESS MODULES
+                             |
+        +----------+----------+----------+----------+
+        |          |          |          |          |
+      Users   Restaurants   Branches    Menu      Orders
+        |          |          |          |          |
+     Modifiers   Tables    Kitchen    Payments  Inventory
+                             |
+                          Reports
+                             |
+                     SERVICE LAYER
+                             |
+                   REPOSITORY / SQL
+                             |
+                     PostgreSQL
+                          NEON
 ```
 
-### Authentication Architecture
+## 2.2 Architectural Layers
 
-Firebase handles user authentication, while the Node.js backend verifies Firebase ID tokens through Firebase Admin SDK.
+### A. Routes Layer
 
-The backend also checks user roles and permissions before allowing access to protected resources.
+Responsible for defining API endpoints and connecting requests to controllers.
 
-Neon PostgreSQL stores application profiles, restaurant information, orders, and other business data.
+Responsibilities:
 
----
+- Define HTTP methods and URL paths.
+- Attach authentication middleware.
+- Attach authorization middleware.
+- Apply request validation.
+- Connect routes to controllers.
 
-## 5. System Architecture
+Example:
 
-The project follows a **Modular Monolith Architecture**.
-
-Instead of separating every business function into independent microservices, the backend is organized into independent modules inside one Node.js application.
-
-### Backend Modules
-
-| Module | Responsibility |
-|---|---|
-| Authentication | Verify user identity |
-| Users | Manage customer and staff profiles |
-| Menu | Manage food categories and menu items |
-| Modifiers | Manage food sizes and additional ingredients |
-| Orders | Manage restaurant orders |
-| Payments | Manage payment records and transactions |
-| Tables | Manage restaurant tables and QR ordering |
-| Kitchen | Manage food preparation and order status |
-| Inventory | Manage ingredients and stock |
-| Reports | Generate restaurant sales reports |
-
----
-
-## 6. Database Design
-
-The project uses **Neon PostgreSQL** as its primary relational database.
-
-### Proposed Core Database Tables
-
-| Table | Description |
-|---|---|
-| users | Stores user profiles and roles |
-| restaurants | Stores restaurant information |
-| branches | Stores restaurant branch information |
-| categories | Stores food categories |
-| menu_items | Stores food information and prices |
-| modifiers | Stores additional food options |
-| orders | Stores main order information |
-| order_items | Stores individual items belonging to orders |
-| payments | Stores payment records |
-| tables | Stores restaurant table information |
-| inventory | Stores ingredient and stock information |
-| kitchen_stations | Stores kitchen preparation stations |
-| order_history | Stores order status changes and audit records |
-
-### Important Database Relationships
-
-- One restaurant can have multiple branches.
-- One category can contain multiple menu items.
-- One order can contain multiple order items.
-- One customer can create multiple orders.
-- One order can have associated payment records.
-- One restaurant branch can contain multiple tables.
-- One kitchen station can process multiple order items.
-
-The final database structure and foreign-key relationships will be documented in `docs/DATABASE_DESIGN.md`.
-
----
-
-## 7. Order Status Management
-
-The system uses standardized order statuses.
-
-| Status | Description |
-|---|---|
-| `placed` | Customer has submitted an order. |
-| `accepted` | Restaurant has accepted the order. |
-| `preparing` | Kitchen is preparing the food. |
-| `ready` | Food is ready for pickup or serving. |
-| `completed` | Order has been completed. |
-| `canceled` | Order has been canceled. |
-| `refunded` | Payment has been refunded. |
-
-Order status changes must be validated by the backend.
-
-The frontend should display the status returned by the backend rather than independently deciding the order state.
-
----
-
-## 8. Business Logic
-
-The system must enforce the following business rules.
-
-### 8.1 Menu Management
-
-- Each food item belongs to a category.
-- Food items have names, descriptions, prices, and availability status.
-- Food items can have additional options and modifiers.
-- Unavailable food must not be accepted in new orders.
-
-### 8.2 Order Management
-
-- An order must contain at least one valid item.
-- The backend validates food prices and availability.
-- The backend calculates the final order amount.
-- Order items retain the agreed price at the time of ordering.
-- Invalid or unavailable items must be rejected.
-- Order status changes must be recorded.
-
-### 8.3 Payment Management
-
-- Store payment method and payment status.
-- Support payment records for cash and future digital payment integrations.
-- Never store raw card numbers or CVV.
-- Refund operations must be authorized and recorded.
-
-### 8.4 Inventory Management
-
-- Monitor ingredient quantities.
-- Track stock availability.
-- Identify low-stock ingredients.
-- Update menu availability when necessary.
-
-### 8.5 Staff Permissions
-
-The proposed staff roles include:
-
-| Role | Responsibility |
-|---|---|
-| Admin | Manage restaurant operations |
-| Manager | Manage daily restaurant activities |
-| Cashier | Handle orders and payments |
-| Server | Handle dine-in service |
-| Cook | Prepare food and update kitchen status |
-| Driver | Handle delivery operations |
-| Customer | Browse menu and place orders |
-
-The backend must enforce permissions independently of the frontend interface.
-
-### 8.6 Pricing and Currency
-
-The research specification includes:
-
-- Cambodian Riel (KHR).
-- US Dollar (USD).
-- VAT assumption of 10%.
-- Configurable service charge, with a proposed range of 5–10% for dine-in.
-- Discounts and promotional pricing.
-
-Tax and pricing rules must be configurable and confirmed against the restaurant's actual requirements before production.
-
----
-
-## 9. Project Folder Structure
-
-The proposed repository structure is:
-
-```text
-digital-restaurant-ordering/
-│
-├── frontend/
-│   ├── public/
-│   │   ├── images/
-│   │   └── icons/
-│   │
-│   ├── src/
-│   │   ├── css/
-│   │   ├── js/
-│   │   │   ├── config/
-│   │   │   │   └── firebase-config.js
-│   │   │   ├── auth/
-│   │   │   ├── api/
-│   │   │   ├── customer/
-│   │   │   ├── admin/
-│   │   │   ├── pos/
-│   │   │   ├── kitchen/
-│   │   │   └── components/
-│   │   │
-│   │   └── pages/
-│   │
-│   ├── index.html
-│   └── package.json
-│
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   │   ├── database.js
-│   │   │   └── firebase-admin.js
-│   │   │
-│   │   ├── middleware/
-│   │   │   ├── authenticate.js
-│   │   │   ├── authorize.js
-│   │   │   └── errorHandler.js
-│   │   │
-│   │   ├── modules/
-│   │   │   ├── users/
-│   │   │   ├── menu/
-│   │   │   ├── orders/
-│   │   │   ├── payments/
-│   │   │   ├── tables/
-│   │   │   ├── inventory/
-│   │   │   └── reports/
-│   │   │
-│   │   ├── routes/
-│   │   ├── utils/
-│   │   ├── app.js
-│   │   └── server.js
-│   │
-│   ├── database/
-│   │   ├── migrations/
-│   │   └── seeds/
-│   │
-│   ├── tests/
-│   ├── .env.example
-│   └── package.json
-│
-├── devops/
-│   ├── github/
-│   │   └── workflows/
-│   ├── deployment/
-│   ├── scripts/
-│   └── README.md
-│
-├── docs/
-│   ├── DATABASE_DESIGN.md
-│   ├── API_DOCUMENTATION.md
-│   └── DEVELOPMENT_GUIDELINES.md
-│
-├── .gitignore
-└── README.md
+```js
+router.get("/", authenticate, getRestaurants);
 ```
 
----
+### B. Controller Layer
 
-## 10. Team Structure and Responsibilities
-
-The project is developed by a three-member team.
-
-### Member 1 – Backend Developer & Team Lead
-
-**Branch:** `backend`
+Responsible for handling HTTP requests and responses.
 
 Responsibilities:
 
-- Design database architecture.
-- Configure Neon PostgreSQL.
-- Configure Firebase Admin SDK.
-- Develop REST APIs.
-- Implement authentication and authorization.
-- Implement restaurant business logic.
-- Develop order and payment management.
-- Write API documentation.
-- Review team pull requests.
-- Coordinate development and integration.
+- Read request parameters.
+- Read request bodies.
+- Call the appropriate service.
+- Return JSON responses.
+- Forward unexpected errors to error-handling middleware.
 
-### Member 2 – Frontend Developer
+Controllers should not contain complicated business logic or large SQL queries.
 
-**Branch:** `frontend`
+### C. Service Layer
+
+Responsible for business logic.
 
 Responsibilities:
 
-- Build customer website.
-- Build restaurant menu interface.
-- Develop shopping cart and checkout.
-- Implement Firebase Client SDK.
-- Develop login and registration.
-- Build admin dashboard.
-- Build POS interface.
-- Build kitchen dashboard.
-- Integrate backend APIs.
-- Implement responsive design.
+- Validate business rules.
+- Coordinate repository operations.
+- Calculate order totals.
+- Verify availability.
+- Manage transactions.
+- Enforce business workflows.
+- Coordinate multiple database operations.
 
-### Member 3 – DevOps Engineer
+### D. Repository Layer
 
-**Branch:** `devops`
+Responsible for database communication.
 
 Responsibilities:
 
-- Manage GitHub repository configuration.
-- Configure branch protection.
-- Configure development environments.
-- Coordinate Firebase and Neon environments.
-- Deploy frontend and backend.
-- Configure environment variables.
-- Configure GitHub Actions.
-- Implement CI/CD.
-- Monitor application availability.
-- Document deployment procedures.
-- Establish database backup strategy.
+- Execute PostgreSQL queries.
+- Insert, retrieve, update, and delete records.
+- Use parameterized queries.
+- Handle database transactions through the provided database client.
 
----
+Keep database queries out of controllers. Repository files should be used consistently as the project adopts this layer.
 
-## 11. Git Branching Strategy
+### E. Middleware Layer
 
-The project uses a team-based Git branching strategy.
-
-### Main Branches
-
-| Branch | Purpose | Owner |
-|---|---|---|
-| `main` | Stable production code | Team Lead |
-| `backend` | Backend development | Member 1 |
-| `frontend` | Frontend development | Member 2 |
-| `devops` | Infrastructure development | Member 3 |
-
-### Feature Branches
-
-Developers must create feature branches from their assigned development branch.
+Responsible for processing requests before they reach controllers.
 
 Examples:
 
-```text
-backend
-├── feature/auth-api
-├── feature/menu-api
-├── feature/order-api
-└── feature/payment-api
-
-frontend
-├── feature/customer-menu
-├── feature/ordering-cart
-├── feature/admin-dashboard
-└── feature/kitchen-dashboard
-
-devops
-├── feature/ci-cd
-├── feature/deployment
-├── feature/environment-setup
-└── feature/monitoring
-```
-
-### Git Workflow
-
-1. Switch to your assigned development branch.
-2. Pull the latest changes.
-3. Create a feature branch.
-4. Develop and test your changes.
-5. Commit your code.
-6. Push the feature branch.
-7. Open a Pull Request.
-8. Review and approve the changes.
-9. Merge into the corresponding development branch.
-10. Team Lead integrates stable development branches into `main`.
-
-### Commit Message Convention
-
-Use conventional commit messages.
-
-```text
-feat: add menu API
-fix: correct order total calculation
-docs: update API documentation
-style: improve customer menu UI
-refactor: organize order service
-test: add order API tests
-chore: configure deployment
-```
-
-### Important Git Rules
-
-- Never develop directly on `main`.
-- Never push another developer's work without permission.
-- Always pull before creating new feature branches.
-- Never commit `.env` files.
-- Use Pull Requests for code integration.
-- Test code before requesting approval.
-- Resolve merge conflicts carefully.
+- Authentication.
+- Authorization.
+- Error handling.
+- Request validation.
+- Request logging where appropriate.
 
 ---
 
-## 12. API Design
+# 3. Technology Stack
 
-The backend provides REST APIs for frontend communication.
+## 3.1 Backend Runtime and Framework
 
-### Proposed API Endpoints
+| Technology | Purpose |
+|---|---|
+| Node.js | JavaScript runtime |
+| Express.js 5 | HTTP server and REST API framework |
+| JavaScript ES Modules | Modular code organization |
+| Nodemon | Automatic server restart during development |
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/menu` | Retrieve food menu |
-| GET | `/api/menu/:id` | Retrieve food details |
-| POST | `/api/orders` | Create a new order |
-| GET | `/api/orders/:id` | Retrieve order details |
-| PATCH | `/api/orders/:id/status` | Update order status |
-| POST | `/api/payments` | Create payment record |
-| GET | `/api/tables` | Retrieve restaurant tables |
-| GET | `/api/inventory` | Retrieve inventory |
-| GET | `/api/reports/sales` | Retrieve sales reports |
+### Why Node.js?
 
-All protected endpoints require a valid Firebase ID token.
+Node.js allows the backend to use JavaScript and provides an event-driven, non-blocking runtime suitable for API and real-time applications.
 
-The frontend sends the token through the HTTP Authorization header:
+### Why Express.js?
+
+Express provides:
+
+- Routing.
+- Middleware.
+- Request and response handling.
+- REST API development.
+- Integration with PostgreSQL and Firebase.
+- Error-handling support.
+
+Express is a separate npm package installed inside the Node.js project.
+
+## 3.2 Database
+
+**PostgreSQL + Neon**
+
+PostgreSQL is the relational database management system used to store application data.
+
+Neon provides managed PostgreSQL hosting.
+
+Responsibilities:
+
+- Store customer profiles.
+- Store restaurant and branch information.
+- Store menus and food prices.
+- Store orders and order items.
+- Store payment records.
+- Store inventory information.
+- Support reporting and analytics.
+
+Backend database library:
+
+- `pg` (node-postgres)
+
+Database access uses a PostgreSQL connection pool.
+
+## 3.3 Authentication
+
+**Firebase Authentication + Firebase Admin SDK**
+
+Firebase Authentication handles customer and staff sign-in.
+
+Firebase Admin SDK is used by the backend to verify Firebase ID tokens.
+
+Responsibilities:
+
+- Verify user identity.
+- Validate ID tokens.
+- Retrieve authenticated Firebase UID.
+- Protect private API endpoints.
+- Connect Firebase users with PostgreSQL user records.
+
+Firebase handles authentication credentials. PostgreSQL stores the application's user profile and business relationships.
+
+## 3.4 Real-time Communication
+
+**Socket.IO**
+
+Socket.IO provides real-time communication between the backend and connected clients.
+
+Planned uses:
+
+- Notify kitchen staff when a new order arrives.
+- Notify staff when an order is updated.
+- Notify customers when order status changes.
+- Notify relevant dashboards of operational updates.
+
+Socket.IO events must be authenticated and authorized. A client must only join rooms corresponding to resources it is permitted to access.
+
+## 3.5 Security and Configuration
+
+| Package | Purpose |
+|---|---|
+| dotenv | Load environment configuration |
+| helmet | Set HTTP security headers |
+| cors | Configure cross-origin access |
+| firebase-admin | Verify Firebase authentication |
+| pg | PostgreSQL access |
+| express | HTTP application framework |
+| socket.io | Real-time communication |
+| nodemon | Development server |
+
+## 3.6 Testing
+
+The project uses Node.js's built-in test runner.
+
+```bash
+npm test
+```
+
+Tests should cover:
+
+- Service logic.
+- API endpoints.
+- Authentication.
+- Authorization.
+- Database operations.
+- Business workflows.
+- Error handling.
+
+---
+
+# 4. Project Folder Structure
+
+```text
+backend/
+│
+├── src/
+│   │
+│   ├── config/
+│   │   ├── database.js
+│   │   └── firebase-admin.js
+│   │
+│   ├── middleware/
+│   │   ├── authenticate.js
+│   │   ├── authorize.js
+│   │   ├── errorHandler.js
+│   │   └── validation.js
+│   │
+│   ├── modules/
+│   │   │
+│   │   ├── users/
+│   │   ├── restaurants/
+│   │   ├── branches/
+│   │   ├── categories/
+│   │   ├── menu/
+│   │   ├── modifiers/
+│   │   ├── tables/
+│   │   ├── orders/
+│   │   ├── payments/
+│   │   ├── kitchen/
+│   │   ├── inventory/
+│   │   └── reports/
+│   │
+│   ├── routes/
+│   │   └── index.js
+│   │
+│   ├── utils/
+│   │
+│   ├── app.js
+│   └── server.js
+│
+├── database/
+│   ├── migrations/
+│   ├── seeds/
+│   └── queries/
+│       ├── crud/
+│       ├── business/
+│       └── reports/
+│
+├── tests/
+│
+├── scripts/
+│
+├── .env
+├── .env.example
+├── .gitignore
+└── package.json
+```
+
+## 4.1 Module Structure
+
+Each business module should follow a consistent structure.
+
+Example:
+
+```text
+modules/
+└── restaurants/
+    ├── restaurant.routes.js
+    ├── restaurant.controller.js
+    ├── restaurant.service.js
+    └── restaurant.repository.js
+```
+
+| File | Responsibility |
+|---|---|
+| restaurant.routes.js | Defines API endpoints |
+| restaurant.controller.js | Handles HTTP requests |
+| restaurant.service.js | Implements business rules |
+| restaurant.repository.js | Executes database queries |
+
+Not every module needs all four files immediately. Follow the project's conventions and introduce files when required.
+
+---
+
+# 5. Database Architecture
+
+## 5.1 Database Overview
+
+The application uses PostgreSQL with 19 main tables.
+
+### Users and Restaurant Management
+
+1. `users`
+2. `restaurants`
+3. `branches`
+4. `restaurant_memberships`
+
+### Menu Management
+
+5. `categories`
+6. `menu_items`
+7. `branch_menu_items`
+8. `modifiers`
+
+### Restaurant Operations
+
+9. `restaurant_tables`
+10. `kitchen_stations`
+
+### Order Management
+
+11. `orders`
+12. `order_items`
+13. `order_item_modifiers`
+14. `order_history`
+
+### Payments
+
+15. `payments`
+
+### Inventory Management
+
+16. `ingredients`
+17. `inventory`
+18. `menu_item_ingredients`
+19. `inventory_transactions`
+
+## 5.2 Important Database Relationships
+
+- One restaurant has many branches.
+- One restaurant has many categories.
+- One category has many menu items.
+- One menu item can be available at multiple branches.
+- Each branch can have different prices for the same menu item.
+- One menu item can have multiple modifiers.
+- One branch has many restaurant tables.
+- One branch has many kitchen stations.
+- One customer can place many orders.
+- One order contains many order items.
+- One order item can contain multiple modifier snapshots.
+- One order can have multiple payment records.
+- One order can have multiple history records.
+- One restaurant has many ingredients.
+- One branch maintains its own ingredient inventory.
+
+## 5.3 Database Rules
+
+- Use UUID primary keys.
+- Use foreign keys to maintain relationships.
+- Use PostgreSQL constraints to protect data integrity.
+- Use parameterized SQL queries.
+- Use database transactions for multi-step business operations.
+- Store monetary values using `NUMERIC`, not floating-point types.
+- Keep USD and KHR amounts separate.
+- Preserve historical order item and modifier names and prices.
+- Do not delete important historical business records.
+
+---
+
+# 6. Authentication and Authorization
+
+## 6.1 Authentication Flow
+
+Firebase Authentication handles the login process.
+
+The backend verifies Firebase ID tokens through Firebase Admin SDK.
+
+```text
+Customer / Staff
+      |
+      | Sign in
+      v
+Firebase Authentication
+      |
+      | Firebase ID Token
+      v
+Frontend Application
+      |
+      | Authorization: Bearer <ID_TOKEN>
+      v
+Express Backend
+      |
+      v
+authenticate Middleware
+      |
+      | Verify ID Token
+      v
+Firebase Admin SDK
+      |
+      | Verified Firebase UID
+      v
+PostgreSQL Users Table
+      |
+      v
+Authorized API Processing
+```
+
+## 6.2 Firebase ID Token
+
+A Firebase ID token is a temporary authentication token.
+
+It is different from:
+
+- Firebase UID: Persistent Firebase user identifier.
+- PostgreSQL user ID: UUID identifying the user's database record.
+
+The frontend sends the ID token in the HTTP Authorization header:
 
 ```http
 Authorization: Bearer FIREBASE_ID_TOKEN
 ```
 
-API documentation will be maintained in:
+The backend verifies it with:
 
-`docs/API_DOCUMENTATION.md`
+```js
+const decodedToken = await auth.verifyIdToken(token);
+```
+
+Never use a Firebase UID as an authentication token.
+
+## 6.3 User Synchronization
+
+After successful authentication, the frontend can call:
+
+```http
+POST /api/v1/users/sync
+```
+
+The backend:
+
+1. Verifies the Firebase ID token.
+2. Extracts the Firebase UID.
+3. Finds or creates the PostgreSQL user profile.
+4. Returns the synchronized user profile.
+
+Firebase owns login credentials. PostgreSQL owns application profile data.
+
+## 6.4 User Roles
+
+The application supports these roles:
+
+| Role | Responsibility |
+|---|---|
+| Customer | Browse restaurants and place orders |
+| Admin | Manage restaurant operations |
+| Manager | Manage assigned restaurant operations |
+| Cashier | Handle payment and cashier operations |
+| Server | Manage dine-in service and orders |
+| Cook | Manage kitchen preparation |
+| Driver | Handle delivery operations |
+
+Staff memberships and roles are stored in `restaurant_memberships`.
+
+The `customer` is an application user and is not a staff membership role in that table.
+
+## 6.5 Authorization Rules
+
+- Authentication confirms who the user is.
+- Authorization confirms what the user is allowed to do.
+- Staff permissions must be checked against active restaurant memberships.
+- Branch-specific memberships must be respected.
+- Restaurant-level memberships must be interpreted according to the existing access rules.
+- Customers can access their own profiles and orders.
+- Customers cannot assign themselves staff roles.
+- Users cannot modify another restaurant's data without authorization.
+
+Never trust a role supplied in a request body.
 
 ---
 
-## 13. Environment Configuration
+# 7. API Design
 
-Each application must maintain its own environment configuration.
+## 7.1 API Base URL
 
-### Backend Environment
+Development:
 
-Create `backend/.env`:
-
-```env
-PORT=5000
-NODE_ENV=development
-
-DATABASE_URL=YOUR_NEON_DATABASE_URL
-
-FIREBASE_PROJECT_ID=YOUR_FIREBASE_PROJECT_ID
-
-# Configure Firebase Admin credentials
-# using a secure local credential method
-# or your production hosting identity.
+```text
+http://localhost:5000/api/v1
 ```
 
-### Frontend Environment
+Production:
 
-Configure Firebase Client SDK using the Firebase project web configuration.
-
-If using a frontend build tool, expose only the intended public configuration values.
-
-Example:
-
-```javascript
-const firebaseConfig = {
-    apiKey: "YOUR_FIREBASE_API_KEY",
-    authDomain: "YOUR_FIREBASE_AUTH_DOMAIN",
-    projectId: "YOUR_FIREBASE_PROJECT_ID",
-    appId: "YOUR_FIREBASE_APP_ID"
-};
+```text
+https://your-backend-domain.com/api/v1
 ```
 
-### Security Rules
+## 7.2 API Versioning
 
-- Never upload `.env` files.
-- Never expose database credentials.
-- Never expose Firebase Admin private keys.
-- Never put privileged credentials in browser JavaScript.
-- Validate all incoming requests on the backend.
-- Verify Firebase ID tokens before accessing protected APIs.
+All REST API endpoints use:
 
----
-
-## 14. Installation and Setup
-
-### Prerequisites
-
-Install the following:
-
-- Node.js
-- npm
-- Git
-- GitHub account
-- Firebase project
-- Neon PostgreSQL project
-
-### Step 1 – Clone the Repository
-
-```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
-
-cd digital-restaurant-ordering
+```text
+/api/v1
 ```
 
-### Step 2 – Install Backend Dependencies
+Future API changes that introduce incompatible behavior should use a new API version rather than silently breaking existing clients.
 
-```bash
-cd backend
+## 7.3 HTTP Methods
 
-npm install
+| Method | Purpose |
+|---|---|
+| GET | Retrieve data |
+| POST | Create data or execute an operation |
+| PATCH | Partially update data |
+| PUT | Replace a resource where appropriate |
+| DELETE | Delete a resource where appropriate |
+
+## 7.4 API Response Convention
+
+Successful response:
+
+```json
+{
+  "success": true,
+  "message": "Operation completed successfully.",
+  "data": {}
+}
 ```
 
-### Step 3 – Configure Backend Environment
+Error response:
 
-Create `.env` using `.env.example` as a reference.
-
-Configure:
-
-- Neon database connection.
-- Server port.
-- Firebase Admin credentials.
-
-### Step 4 – Start Backend Server
-
-```bash
-npm run dev
+```json
+{
+  "success": false,
+  "message": "Something went wrong."
+}
 ```
 
-### Step 5 – Install Frontend Dependencies
+Validation error:
 
-Open another terminal:
-
-```bash
-cd frontend
-
-npm install
+```json
+{
+  "success": false,
+  "message": "Validation failed.",
+  "errors": [
+    {
+      "field": "email",
+      "message": "A valid email address is required."
+    }
+  ]
+}
 ```
 
-Configure Firebase Client SDK before starting the application.
-
-### Step 6 – Start Frontend
-
-```bash
-npm run dev
-```
-
-The actual frontend and backend start commands will follow the scripts defined in their respective `package.json` files.
-
----
-
-## 15. Development Roadmap
-
-The project is divided into six development weeks.
-
-| Week | Development Stage | Main Deliverables |
-|---|---|---|
-| 1 | Project Foundation | Repository, database, authentication setup |
-| 2 | Authentication & Menu | Login, registration, menu APIs |
-| 3 | Ordering System | Cart, checkout, order management |
-| 4 | Restaurant Management | POS, kitchen, payment records |
-| 5 | Inventory & Integration | Inventory, reporting, API integration |
-| 6 | Testing & Deployment | Bug fixing, production deployment, documentation |
-
-### Future Enhancements
-
-Features planned for later development include:
-
-- QR-based dine-in ordering.
-- Delivery management.
-- Digital wallet integration.
-- Loyalty points.
-- Promotions and discount codes.
-- Split bills.
-- Multiple restaurant branches.
-- Advanced analytics.
-- Offline mode and data synchronization.
-
----
-
-## 16. Testing Strategy
-
-Testing is required before integrating features into the production branch.
-
-### Backend Testing
-
-- Database connection.
-- Authentication verification.
-- Role-based access control.
-- Menu API functionality.
-- Order creation and validation.
-- Price calculation.
-- Payment record validation.
-- Order status transitions.
-
-### Frontend Testing
-
-- Login and registration.
-- Menu browsing.
-- Shopping cart.
-- Checkout process.
-- Order tracking.
-- Dashboard navigation.
-- Responsive layouts.
-
-### Integration Testing
-
-- Firebase authentication with backend.
-- Backend APIs with Neon PostgreSQL.
-- Frontend with backend APIs.
-- Customer order submission.
-- Kitchen order status updates.
-- Production environment connectivity.
-
----
-
-## 17. Project Management
-
-The team uses GitHub Projects to manage tasks and monitor progress.
-
-### Task Status
+## 7.5 HTTP Status Codes
 
 | Status | Meaning |
 |---|---|
-| Backlog | Not started |
-| In Progress | Currently developing |
-| Review | Waiting for review |
-| Done | Completed and accepted |
-
-### Team Communication
-
-Every team member should provide a short daily update:
-
-1. What did I complete?
-2. What am I working on?
-3. What problems or blockers do I have?
-
-Pull Requests must include a clear description of the changes and testing performed.
+| 200 | Successful request |
+| 201 | Resource created |
+| 204 | Successful request with no response body |
+| 400 | Invalid request |
+| 401 | Authentication required |
+| 403 | Permission denied |
+| 404 | Resource not found |
+| 409 | Resource conflict |
+| 422 | Business rule validation failed |
+| 500 | Internal server error |
 
 ---
 
-## 18. Project Goals and Expected Results
+# 8. API Modules and Responsibilities
 
-At the end of the initial development phase, the system should provide:
+## 8.1 Users Module
 
-- A working customer ordering website.
-- Secure user authentication.
-- Restaurant menu management.
-- Order creation and tracking.
-- Restaurant staff management.
-- Basic POS operations.
-- Kitchen order management.
-- Payment record management.
-- PostgreSQL database integration.
-- A deployed frontend and backend application.
+Responsible for user profile synchronization and management.
 
-The system will provide a foundation for future restaurant automation and management capabilities.
+Implemented endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/users/sync` | Synchronize Firebase user |
+| GET | `/users/me` | Retrieve current profile |
+| PATCH | `/users/me` | Update current profile |
+
+## 8.2 Restaurants Module
+
+Responsible for:
+
+- Creating restaurants.
+- Retrieving restaurant information.
+- Updating restaurant details.
+- Activating or deactivating restaurants.
+
+## 8.3 Branches Module
+
+Responsible for:
+
+- Creating branches.
+- Retrieving restaurant branches.
+- Updating branch information.
+- Managing branch availability.
+
+## 8.4 Categories Module
+
+Responsible for:
+
+- Creating food categories.
+- Retrieving categories.
+- Updating categories.
+- Managing category availability and sorting.
+
+## 8.5 Menu Module
+
+Responsible for:
+
+- Creating menu items.
+- Retrieving menu items.
+- Updating food information.
+- Managing food images.
+- Managing branch-specific prices and availability.
+
+## 8.6 Modifiers Module
+
+Responsible for:
+
+- Creating food modifiers.
+- Updating modifier prices.
+- Managing modifier availability.
+- Retrieving modifiers for menu items.
+
+Examples:
+
+- Extra cheese.
+- Extra beef.
+- Large size.
+- Extra rice.
+
+## 8.7 Tables Module
+
+Responsible for:
+
+- Creating restaurant tables.
+- Managing table capacity.
+- Managing table availability.
+- Retrieving table information.
+- Supporting dine-in table identification through QR tokens.
+
+## 8.8 Orders Module
+
+Responsible for:
+
+- Creating customer orders.
+- Retrieving order information.
+- Retrieving customer order history.
+- Managing order statuses.
+- Calculating order totals.
+- Saving order item snapshots.
+- Recording order history.
+
+Supported order types:
+
+- `dine_in`
+- `pickup`
+- `delivery`
+
+Supported statuses:
+
+- `placed`
+- `accepted`
+- `preparing`
+- `ready`
+- `completed`
+- `canceled`
+- `refunded`
+
+## 8.9 Payments Module
+
+Responsible for:
+
+- Creating payment records.
+- Retrieving payment information.
+- Updating payment status.
+- Recording transaction references.
+- Supporting refund records and payment history.
+
+Supported methods:
+
+- `cash`
+- `card`
+- `bank_transfer`
+- `qr_payment`
+- `digital_wallet`
+
+Supported payment statuses:
+
+- `pending`
+- `paid`
+- `failed`
+- `refunded`
+- `partially_refunded`
+
+Never store raw card numbers, CVV values, or sensitive payment credentials.
+
+## 8.10 Kitchen Module
+
+Responsible for:
+
+- Retrieving incoming orders.
+- Managing kitchen stations.
+- Grouping order items by preparation station.
+- Updating preparation status.
+- Tracking ready items.
+
+Supported item preparation statuses:
+
+- `pending`
+- `accepted`
+- `preparing`
+- `ready`
+- `served`
+- `canceled`
+
+## 8.11 Inventory Module
+
+Responsible for:
+
+- Managing ingredients.
+- Managing branch inventory.
+- Recording stock movements.
+- Tracking low-stock ingredients.
+- Managing ingredient requirements for menu items.
+
+Supported transaction types:
+
+- `stock_in`
+- `stock_out`
+- `adjustment`
+- `waste`
+
+## 8.12 Reports Module
+
+Responsible for:
+
+- Sales reports.
+- Revenue reports.
+- Order statistics.
+- Menu performance.
+- Branch performance.
+- Payment statistics.
+- Inventory reports.
+- Dashboard analytics.
 
 ---
 
-## 19. Development Team
+# 9. Core Business Workflows
 
-| Position | Responsibility |
+## 9.1 Customer Ordering Workflow
+
+```text
+Customer Registers / Signs In
+            |
+            v
+Firebase Authentication
+            |
+            v
+Backend Verifies ID Token
+            |
+            v
+User Profile Synchronization
+            |
+            v
+Browse Restaurants
+            |
+            v
+Select Branch
+            |
+            v
+Browse Menu
+            |
+            v
+Select Food and Modifiers
+            |
+            v
+Add Items to Cart
+            |
+            v
+Choose Ordering Type
+            |
+            v
+Submit Order
+            |
+            v
+Backend Validates Order
+            |
+            v
+Calculate Prices and Totals
+            |
+            v
+Save Order and Order Items
+            |
+            v
+Record Initial Order History
+            |
+            v
+Notify Restaurant / Kitchen
+            |
+            v
+Track Order Status
+            |
+            v
+Complete Order and Payment
+```
+
+## 9.2 Order Calculation
+
+The backend must calculate order totals.
+
+The frontend may display estimated totals, but the backend must retrieve authoritative prices and validate all values before saving an order.
+
+Basic calculation:
+
+```text
+Subtotal = Sum of all order item line totals
+
+Tax Amount = Calculated tax
+
+Service Charge = Applicable service charge
+
+Discount Amount = Valid discount
+
+Total = Subtotal
+      + Tax Amount
+      + Service Charge
+      - Discount Amount
+```
+
+The backend must not trust:
+
+- Frontend-submitted prices.
+- Frontend-submitted totals.
+- Frontend-submitted discounts.
+- Unavailable menu items.
+- Invalid modifiers.
+
+## 9.3 Order Status Workflow
+
+```text
+placed
+   |
+   v
+accepted
+   |
+   v
+preparing
+   |
+   v
+ready
+   |
+   v
+completed
+```
+
+Cancellation and refunds must follow the appropriate business rules.
+
+Every order status change must be recorded in `order_history`.
+
+Payment status must remain separate from order status.
+
+## 9.4 Payment Workflow
+
+```text
+Order Created
+      |
+      v
+Payment Record Created
+      |
+      v
+Payment Pending
+      |
+      +------> Failed
+      |
+      v
+Payment Paid
+      |
+      v
+Payment Recorded
+```
+
+Cash and digital payments are supported. Actual digital gateway integration must be implemented and verified separately before accepting real online payments.
+
+## 9.5 Inventory Workflow
+
+```text
+Ingredient Stock
+       |
+       v
+Inventory Quantity
+       |
+       v
+Stock In / Stock Out / Adjustment / Waste
+       |
+       v
+Inventory Transaction
+       |
+       v
+Updated Inventory
+       |
+       v
+Low Stock Monitoring
+```
+
+Inventory changes should be performed atomically with their corresponding transaction records.
+
+Automatic deduction based on completed orders or recipes must follow an explicitly implemented business rule.
+
+---
+
+# 10. Real-time Communication
+
+Socket.IO is used for real-time operational updates.
+
+Potential event names:
+
+| Event | Purpose |
 |---|---|
-| Backend Developer & Team Lead | Backend architecture, APIs, database |
-| Frontend Developer | Customer website and dashboards |
-| DevOps Engineer | Infrastructure, CI/CD and deployment |
+| `order:new` | Notify kitchen of new order |
+| `order:accepted` | Notify relevant clients of acceptance |
+| `order:preparing` | Notify preparation started |
+| `order:ready` | Notify that food is ready |
+| `order:completed` | Notify order completion |
+| `order:status_updated` | Notify relevant clients of status changes |
 
-**Project:** Digital Restaurant Ordering System
+These are proposed event conventions. Implement and document the actual event contracts when the Socket.IO module is completed.
 
-**Development Approach:** Modular Monolith
+## 10.1 Socket.IO Security
 
-**Version:** 1.0.0
-
-**Status:** In Development
-
----
-
-## 20. License
-
-This project is developed for educational and software engineering purposes.
-
-License and distribution terms will be determined by the project owners.
+- Authenticate socket connections.
+- Verify restaurant membership before joining staff rooms.
+- Verify customer ownership before joining customer order rooms.
+- Do not allow clients to update order status directly through unrestricted socket events.
+- Perform business operations through authorized backend logic.
+- Emit notifications only after successful database operations.
 
 ---
 
-**Built with teamwork, clean code, and good engineering practices.** 🍽️
+# 11. Database Development
 
+## 11.1 Migrations
+
+Database migrations define the database structure.
+
+Location:
+
+```text
+database/migrations/
+```
+
+The initial migration is:
+
+```text
+001_initial_restaurant_schema.sql
+```
+
+It creates the application's 19 core tables, indexes, foreign keys, and constraints.
+
+Future schema changes should be introduced through new migrations rather than modifying an already-applied migration without a controlled migration process.
+
+## 11.2 Seed Data
+
+Location:
+
+```text
+database/seeds/
+```
+
+Seed data is used for development and testing.
+
+Example:
+
+- Demo restaurants.
+- Demo branches.
+- Demo menu items.
+- Demo categories.
+- Demo modifiers.
+- Demo tables.
+- Demo inventory.
+- Demo orders.
+
+Seed data must follow the actual database schema and must not expose production customer data.
+
+## 11.3 SQL Query Organization
+
+Location:
+
+```text
+database/queries/
+├── crud/
+├── business/
+└── reports/
+```
+
+CRUD queries handle normal database operations.
+
+Business queries handle multi-step operations such as order processing and inventory management.
+
+Reporting queries handle business analytics.
+
+## 11.4 SQL Security
+
+Always use parameterized queries.
+
+Correct:
+
+```js
+const result = await pool.query(
+  "SELECT * FROM users WHERE firebase_uid = $1",
+  [firebaseUid]
+);
+```
+
+Incorrect:
+
+```js
+const result = await pool.query(
+  `SELECT * FROM users WHERE firebase_uid = '${firebaseUid}'`
+);
+```
+
+Never build SQL by concatenating untrusted user input.
+
+---
+
+# 12. Environment Configuration
+
+The backend uses environment variables for configuration.
+
+The following names describe the expected configuration. Never commit actual credentials or secret values.
+
+| Variable | Purpose |
+|---|---|
+| `PORT` | Backend server port |
+| `DATABASE_URL` | Neon PostgreSQL connection string |
+| `FIREBASE_PROJECT_ID` | Firebase project identifier |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to Firebase service-account credentials |
+| `CLIENT_URL` | Approved frontend origin or origins |
+| `NODE_ENV` | Runtime environment |
+
+The Firebase service-account JSON file must remain private and must never be committed to Git.
+
+The `.env` file must be included in `.gitignore`.
+
+Use `.env.example` only for placeholder configuration names and descriptions.
+
+---
+
+# 13. Installation and Development
+
+## 13.1 Requirements
+
+Install:
+
+- Node.js
+- npm
+- PostgreSQL-compatible database access
+- Git
+- Firebase project
+
+## 13.2 Install Dependencies
+
+From the backend directory:
+
+```bash
+npm install
+```
+
+## 13.3 Start Development Server
+
+```bash
+npm run dev
+```
+
+## 13.4 Start Production Server
+
+```bash
+npm start
+```
+
+## 13.5 Run Tests
+
+```bash
+npm test
+```
+
+## 13.6 API Health Check
+
+The project should expose a health endpoint that confirms the application is running.
+
+Example:
+
+```http
+GET /health
+```
+
+The endpoint should not reveal credentials, connection strings, or internal infrastructure details.
+
+---
+
+# 14. Error Handling and Validation
+
+All API endpoints must validate incoming data.
+
+Validation should include:
+
+- Required fields.
+- Correct data types.
+- String length limits.
+- Valid UUID formats.
+- Allowed status values.
+- Positive quantities.
+- Valid currencies.
+- Valid relationships.
+- Resource ownership and membership.
+
+The centralized error handler should return consistent JSON responses.
+
+Do not expose:
+
+- Database connection strings.
+- SQL statements containing sensitive values.
+- Firebase service-account details.
+- Internal stack traces in production.
+- Authentication tokens.
+
+---
+
+# 15. Testing Strategy
+
+The backend should use a layered testing strategy.
+
+## 15.1 Unit Tests
+
+Test individual services and business logic.
+
+Examples:
+
+- Order total calculation.
+- Payment validation.
+- Inventory quantity validation.
+- Order status transition validation.
+
+## 15.2 Integration Tests
+
+Test database interactions and API integration.
+
+Examples:
+
+- User synchronization.
+- Restaurant creation.
+- Menu retrieval.
+- Order creation.
+- Payment recording.
+
+## 15.3 Authentication Tests
+
+Test:
+
+- Missing token.
+- Invalid token.
+- Expired token.
+- Valid token.
+- User without a synchronized profile.
+
+## 15.4 Authorization Tests
+
+Test:
+
+- Customer accessing their own order.
+- Customer attempting to access another customer's order.
+- Staff accessing an assigned branch.
+- Staff attempting to access an unauthorized branch.
+- Inactive membership.
+- Invalid role permissions.
+
+## 15.5 Business Workflow Tests
+
+Test:
+
+- Creating an order with valid items.
+- Rejecting unavailable menu items.
+- Preventing client-controlled prices.
+- Recording order status history.
+- Preventing negative inventory.
+- Handling payment failures.
+- Processing refunds correctly.
+
+---
+
+# 16. Git and Team Development
+
+The project has three primary responsibilities:
+
+| Team Member | Responsibility |
+|---|---|
+| Backend Developer / Team Lead | API, database, authentication, business logic |
+| Frontend Developer | Customer website and dashboard interfaces |
+| DevOps Developer | Deployment, infrastructure, environment configuration, CI/CD |
+
+Recommended branch structure:
+
+```text
+main
+│
+├── develop
+│
+├── feature/backend-*
+├── feature/frontend-*
+│
+├── fix/backend-*
+├── fix/frontend-*
+│
+└── chore/devops-*
+```
+
+## Git Workflow
+
+1. Create a feature branch from `develop`.
+2. Implement one task.
+3. Test the changes locally.
+4. Commit with a descriptive message.
+5. Push the branch.
+6. Create a Pull Request.
+7. Review the code.
+8. Merge into `develop`.
+9. Merge tested releases into `main`.
+
+Example:
+
+```bash
+git checkout develop
+git pull origin develop
+
+git checkout -b feature/backend-orders
+
+git add .
+git commit -m "feat(orders): implement order creation"
+
+git push -u origin feature/backend-orders
+```
+
+Never commit `.env`, Firebase service-account JSON files, database credentials, or private keys.
+
+---
+
+# 17. Backend Development Roadmap
+
+The implementation should proceed in manageable phases.
+
+| Phase | Module / Task | Goal |
+|---|---|---|
+| 1 | Backend foundation | Express, configuration, database connection |
+| 2 | Authentication | Firebase token verification |
+| 3 | Users | Profile synchronization and management |
+| 4 | Authorization | Restaurant and branch membership checks |
+| 5 | Restaurants | Restaurant management APIs |
+| 6 | Branches | Branch management APIs |
+| 7 | Categories and Menu | Menu catalog APIs |
+| 8 | Modifiers | Food customization |
+| 9 | Tables | Dine-in table management |
+| 10 | Orders | Customer order processing |
+| 11 | Payments | Payment records and status management |
+| 12 | Kitchen | Kitchen operations and order updates |
+| 13 | Inventory | Stock and ingredient management |
+| 14 | Reports | Business reports and analytics |
+| 15 | Real-time | Socket.IO operational notifications |
+| 16 | Testing and security | Integration testing and hardening |
+| 17 | Deployment | Production deployment and monitoring |
+
+---
+
+# 18. Definition of Done
+
+A module is not considered complete simply because its routes exist.
+
+Each module must:
+
+- Follow the Modular Monolith architecture.
+- Follow existing database relationships.
+- Use parameterized SQL.
+- Validate request input.
+- Authenticate protected requests.
+- Authorize access to the correct restaurant and branch.
+- Follow business rules.
+- Handle expected errors.
+- Return consistent API responses.
+- Include relevant tests.
+- Pass the available test suite.
+- Have documented API endpoints.
+
+---
+
+# 19. Development Principles
+
+The backend team must follow these principles:
+
+1. **Keep the architecture modular.** Each module should have a clear business responsibility.
+2. **Keep controllers thin.** Business logic belongs in services.
+3. **Keep SQL safe.** Always use parameterized queries.
+4. **Protect customer data.** Customers must only access their own private records.
+5. **Enforce restaurant boundaries.** Staff must only access resources permitted by their memberships.
+6. **Calculate financial values on the backend.** Never trust frontend-submitted totals.
+7. **Use transactions.** Multi-step database operations must maintain consistency.
+8. **Preserve historical records.** Orders and payments must remain accurate even when menu information changes.
+9. **Separate authentication from authorization.** A valid Firebase token does not automatically grant business permissions.
+10. **Test before merging.** Every completed module must be tested.
+
+---
+
+# 20. Project Status
+
+This document describes the target backend architecture and development standards. It does not imply that every listed module or feature has already been implemented.
+
+The current implementation includes the backend foundation, database connection, Firebase Admin initialization, authentication middleware, user profile synchronization, and initial category/menu functionality.
+
+The remaining modules and advanced workflows should be marked complete only after implementation and testing.
+
+**The existing README, backend code, and PostgreSQL migration remain the source of truth for project-specific implementation decisions.**
