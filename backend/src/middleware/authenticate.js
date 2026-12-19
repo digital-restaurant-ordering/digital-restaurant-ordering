@@ -23,7 +23,7 @@ export const authenticate = async (req, res, next) => {
             });
         }
 
-        const decodedToken = await auth.verifyIdToken(match[1]);
+        const decodedToken = await auth.verifyIdToken(match[1], true);
 
         req.user = {
             uid: decodedToken.uid,
