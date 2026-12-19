@@ -1,0 +1,35 @@
+
+{
+  "name": "digital-restaurant-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend API for Digital Restaurant Ordering System",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "test:firebase": "node scripts/test-firebase.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "keywords": [
+    "restaurant",
+    "ordering-system",
+    "nodejs",
+    "express",
+    "postgresql",
+    "firebase"
+  ],
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "firebase-admin": "^14.6.0",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.11"
+  }
+}
