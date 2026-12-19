@@ -1140,7 +1140,7 @@ The following names describe the expected configuration. Never commit actual cre
 | `DATABASE_URL` | Neon PostgreSQL connection string |
 | `FIREBASE_PROJECT_ID` | Firebase project identifier |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Path to Firebase service-account credentials |
-| `CLIENT_URL` | Approved frontend origin or origins |
+| `FRONTEND_URL` | Approved frontend origin or comma-separated origins (for example, `http://localhost:5173`) |
 | `NODE_ENV` | Runtime environment |
 
 The Firebase service-account JSON file must remain private and must never be committed to Git.
