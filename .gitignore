@@ -25,3 +25,10 @@ secrets.json
 id_rsa
 id_rsa.*
 .neon
+
+.env.local
+.firebase/
+.neon
+backend/.env
+backend/node_modules/
+node_modules/
